@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXET</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&family=Raleway:wght@300;400&display=swap" rel="stylesheet">
+<script data-goatcounter="https://exet.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<style>
+  :root {
+    --blue: #4fc3f7;
+    --blue-dark: #0288d1;
+    --blue-glow: #29b6f6;
+    --white: #e8f4fd;
+    --dim: #b0bec5;
+    --bg: #020408;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Cinzel', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ===== YAMATO CURSOR ===== */
+  #yamato-cursor {
+    position: fixed;
+    pointer-events: none;
+    z-index: 99999;
+    left: -100px; top: -100px;
+    transform: translate(-4px, -32px) rotate(-35deg);
+    filter: drop-shadow(0 0 6px rgba(79,195,247,0.8)) drop-shadow(0 0 14px rgba(79,195,247,0.4));
+    transition: filter 0.2s ease;
+  }
+  #yamato-cursor svg { width: 36px; height: 36px; }
+  #yamato-cursor.hovering {
+    animation: swordSlash 0.45s ease-in-out;
+    filter: drop-shadow(0 0 12px rgba(79,195,247,1)) drop-shadow(0 0 28px rgba(79,195,247,0.8));
+  }
+  @keyframes swordSlash {
+    0%   { transform: translate(-4px,-32px) rotate(-35deg) scale(1); }
+    25%  { transform: translate(-4px,-32px) rotate(25deg)  scale(1.4); }
+    60%  { transform: translate(-4px,-32px) rotate(-60deg) scale(1.2); }
+    100% { transform: translate(-4px,-32px) rotate(-35deg) scale(1); }
+  }
+
+  /* ===== ANIMATED BACKGROUND ===== */
+  #bg-canvas {
+    position: fixed; top:0; left:0;
+    width:100%; height:100%;
+    z-index:0; pointer-events:none;
+  }
+  .bg-overlay {
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(2,136,209,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 80% at 80% 100%, rgba(41,182,246,0.08) 0%, transparent 60%),
+      linear-gradient(180deg, rgba(2,4,8,0.4) 0%, rgba(2,4,8,0.85) 50%, rgba(2,4,8,0.95) 100%);
+    z-index:1; pointer-events:none;
+  }
+
+  /* ===== SINGLE RUNE RING ===== */
+  .rune-ring {
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:700px; height:700px;
+    z-index:1; pointer-events:none;
+    animation:ringRotate 30s linear infinite;
+    opacity:0.09;
+  }
+  .rune-ring-inner {
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:500px; height:500px;
+    z-index:1; pointer-events:none;
+    animation:ringRotate 20s linear infinite reverse;
+    opacity:0.05;
+  }
+  @keyframes ringRotate {
+    from { transform:translate(-50%,-50%) rotate(0deg); }
+    to   { transform:translate(-50%,-50%) rotate(360deg); }
+  }
+
+  /* ===== SLASH LINES ===== */
+  .slash-bg { position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .slash-line {
+    position:absolute;
+    background:linear-gradient(90deg,transparent,rgba(79,195,247,0.03),transparent);
+    height:1px; width:200%;
+    animation:slashMove 8s ease-in-out infinite;
+  }
+  .slash-line:nth-child(1){top:20%;animation-delay:0s;transform:rotate(-15deg);}
+  .slash-line:nth-child(2){top:45%;animation-delay:2s;transform:rotate(-15deg);background:linear-gradient(90deg,transparent,rgba(79,195,247,0.05),transparent);}
+  .slash-line:nth-child(3){top:70%;animation-delay:4s;transform:rotate(-15deg);}
+  .slash-line:nth-child(4){top:85%;animation-delay:1s;transform:rotate(-15deg);}
+  @keyframes slashMove {
+    0%,100%{opacity:0;transform:rotate(-15deg) translateX(-20%);}
+    50%{opacity:1;transform:rotate(-15deg) translateX(0%);}
+  }
+
+  /* ===== LAYOUT ===== */
+  .container {
+    position: relative; z-index: 10;
+    min-height: 100vh; width: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    text-align: center;
+    margin-bottom: 10px;
+    animation: fadeInDown 1s ease both;
+    width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .subtitle-top {
+    font-family:'Raleway',sans-serif; font-weight:300;
+    font-size:0.7rem; letter-spacing:0.6em;
+    color:var(--blue); text-transform:uppercase;
+    margin-bottom:18px; opacity:0.8;
+    text-align: center;
+  }
+  .nickname {
+    font-family:'Cinzel Decorative',serif;
+    font-size:clamp(2.8rem,8vw,5.5rem); font-weight:900;
+    letter-spacing:0.12em; color:var(--white);
+    text-shadow:0 0 20px rgba(79,195,247,0.6),0 0 60px rgba(41,182,246,0.3),0 0 120px rgba(2,136,209,0.2);
+    position:relative; display:inline-block;
+    animation:nicknamePulse 4s ease-in-out infinite;
+    text-align: center;
+  }
+  @keyframes nicknamePulse {
+    0%,100%{text-shadow:0 0 20px rgba(79,195,247,0.6),0 0 60px rgba(41,182,246,0.3),0 0 120px rgba(2,136,209,0.2);}
+    50%{text-shadow:0 0 30px rgba(79,195,247,0.9),0 0 80px rgba(41,182,246,0.5),0 0 160px rgba(2,136,209,0.35);}
+  }
+  .nickname::before,.nickname::after {
+    content:''; position:absolute; height:1px;
+    background:linear-gradient(90deg,transparent,var(--blue),transparent);
+    width:100%; left:0;
+  }
+  .nickname::before{top:-8px;animation:lineExpand 3s ease-in-out infinite;}
+  .nickname::after{bottom:-8px;animation:lineExpand 3s ease-in-out infinite 0.5s;}
+  @keyframes lineExpand {
+    0%,100%{opacity:0.3;transform:scaleX(0.7);}
+    50%{opacity:1;transform:scaleX(1);}
+  }
+  .subtitle-bottom {
+    font-family:'Raleway',sans-serif; font-size:0.65rem;
+    letter-spacing:0.5em; color:var(--dim);
+    margin-top:20px; text-transform:uppercase; opacity:0.6;
+    text-align: center;
+  }
+
+  /* ===== DIVIDER ===== */
+  .divider {
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    margin:30px auto; width:280px;
+    animation:fadeIn 1.2s ease both 0.3s;
+  }
+  .divider-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(79,195,247,0.4));}
+  .divider-line:last-child{background:linear-gradient(270deg,transparent,rgba(79,195,247,0.4));}
+  .divider-diamond{width:6px;height:6px;background:var(--blue);transform:rotate(45deg);box-shadow:0 0 8px var(--blue);}
+
+  /* ===== VISITS ===== */
+  .visits-card {
+    background:rgba(79,195,247,0.04);
+    border:1px solid rgba(79,195,247,0.15);
+    border-radius:4px; padding:10px 28px;
+    margin: 0 auto 36px auto;
+    font-family:'Raleway',sans-serif; font-size:0.75rem;
+    letter-spacing:0.3em; color:var(--dim);
+    text-transform:uppercase;
+    animation:fadeIn 1.4s ease both 0.5s;
+    backdrop-filter:blur(4px);
+    display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .visits-count{color:var(--blue);font-weight:600;font-size:1rem;text-shadow:0 0 10px var(--blue);}
+
+  /* ===== VERGIL EYE ===== */
+  .vergil-eye {
+    display:inline-flex; align-items:center; justify-content:center;
+    position:relative; flex-shrink:0;
+  }
+  .vergil-eye svg { width:22px; height:22px; overflow:visible; }
+  .eye-lid { fill:rgba(2,10,20,0.7); stroke:var(--blue); stroke-width:0.8; animation:eyeGlow 3s ease-in-out infinite; }
+  .eye-iris { fill:url(#irisGrad); stroke:var(--blue); stroke-width:0.6; }
+  .eye-rune { stroke:rgba(79,195,247,0.4); stroke-width:0.4; fill:none; }
+  .eye-pupil { fill:var(--blue); animation:eyePulse 3s ease-in-out infinite; }
+  .eye-shine { fill:white; opacity:0.45; }
+  @keyframes eyeGlow {
+    0%,100%{filter:drop-shadow(0 0 2px rgba(79,195,247,0.4));}
+    50%{filter:drop-shadow(0 0 6px rgba(79,195,247,1));}
+  }
+  @keyframes eyePulse {
+    0%,100%{transform-origin:center;transform:scaleY(1);}
+    50%{transform-origin:center;transform:scaleY(0.5);}
+  }
+
+  /* ===== CONTACTS ===== */
+  .contacts {
+    display:flex; flex-direction:row;
+    gap:14px; align-items:center; justify-content:center;
+    animation:fadeInUp 1.2s ease both 0.6s;
+    overflow:visible;
+    margin: 0 auto;
+    padding-top: 8px;
+  }
+  .contact-item {
+    display:flex; align-items:center; justify-content:center;
+    width:42px; height:42px;
+    background:rgba(4,20,35,0.6);
+    border:1px solid rgba(79,195,247,0.2);
+    border-radius:50%;
+    text-decoration:none; color:var(--blue);
+    transition:all 0.3s ease;
+    cursor:none;
+    backdrop-filter:blur(8px);
+    position:relative; overflow:visible;
+  }
+  .contact-item::before {
+    content:''; position:absolute; inset:0;
+    background:radial-gradient(circle,rgba(79,195,247,0.15),transparent 70%);
+    opacity:0; transition:opacity 0.3s ease;
+    border-radius:50%; pointer-events:none;
+  }
+  .contact-item:hover::before { opacity:1; }
+  .contact-item:hover {
+    border-color:var(--blue);
+    transform:translateY(-5px) scale(1.15);
+    box-shadow:0 0 18px rgba(79,195,247,0.5),0 0 40px rgba(79,195,247,0.2);
+  }
+  .contact-icon {
+    display:flex; align-items:center; justify-content:center;
+    filter:drop-shadow(0 0 3px rgba(79,195,247,0.4));
+    transition:filter 0.3s ease;
+  }
+  .contact-item:hover .contact-icon { filter:drop-shadow(0 0 8px rgba(79,195,247,0.9)); }
+  .contact-icon svg { width:20px; height:20px; fill:var(--blue); }
+
+  /* ===== TOOLTIP ===== */
+  .contact-item .tooltip {
+    position:absolute; bottom:calc(100% + 12px); left:50%;
+    transform:translateX(-50%) translateY(6px);
+    background:rgba(2,10,20,0.92);
+    border:1px solid rgba(79,195,247,0.4);
+    color:var(--blue); font-family:'Cinzel',serif;
+    font-size:0.65rem; letter-spacing:0.25em;
+    text-transform:uppercase; padding:6px 14px;
+    white-space:nowrap; pointer-events:none;
+    opacity:0; transition:opacity 0.25s ease,transform 0.25s ease;
+    backdrop-filter:blur(8px);
+    clip-path:polygon(8px 0%,calc(100% - 8px) 0%,100% 50%,calc(100% - 8px) 100%,8px 100%,0% 50%);
+    z-index:100; text-shadow:0 0 8px rgba(79,195,247,0.6);
+  }
+  .contact-item .tooltip::after {
+    content:''; position:absolute; bottom:-5px; left:50%;
+    transform:translateX(-50%); width:1px; height:5px;
+    background:rgba(79,195,247,0.5);
+  }
+  .contact-item:hover .tooltip { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    margin-top:40px; font-family:'Raleway',sans-serif;
+    font-size:0.6rem; letter-spacing:0.4em;
+    color:rgba(176,190,197,0.3); text-transform:uppercase;
+    animation:fadeIn 2s ease both 1s;
+    text-align:center; width:100%;
+  }
+
+  /* ===== MUSIC PLAYER ===== */
+  .music-player {
+    position:fixed; bottom:24px; right:24px; z-index:200;
+    display:flex; align-items:center; gap:10px;
+    animation:fadeIn 2s ease both 1.5s;
+  }
+  .music-btn {
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid rgba(79,195,247,0.35);
+    background:rgba(2,10,20,0.85);
+    color:var(--blue); display:flex; align-items:center; justify-content:center;
+    cursor:none; backdrop-filter:blur(8px);
+    transition:all 0.3s ease; flex-shrink:0;
+  }
+  .music-btn:hover {
+    border-color:var(--blue); box-shadow:0 0 14px rgba(79,195,247,0.4);
+    transform:scale(1.1);
+  }
+  .music-btn svg { width:16px; height:16px; fill:var(--blue); }
+  .music-info {
+    background:rgba(2,10,20,0.8); border:1px solid rgba(79,195,247,0.18);
+    border-radius:3px; padding:5px 12px;
+    backdrop-filter:blur(8px); overflow:hidden; max-width:190px;
+  }
+  .music-title-wrap { overflow:hidden; width:100%; }
+  .music-title {
+    font-family:'Raleway',sans-serif; font-size:0.6rem;
+    letter-spacing:0.15em; color:var(--blue);
+    white-space:nowrap; text-transform:uppercase;
+    display:inline-block; animation:marquee 14s linear infinite;
+  }
+  @keyframes marquee {
+    0%  { transform:translateX(100%); }
+    100%{ transform:translateX(-100%); }
+  }
+  .music-bars { display:flex; gap:2px; align-items:flex-end; height:10px; margin-top:3px; }
+  .music-bar { width:2px; background:var(--blue); border-radius:1px; opacity:0.7; }
+  .music-bar:nth-child(1){height:4px;animation:barBounce 0.5s 0s   ease-in-out infinite alternate;}
+  .music-bar:nth-child(2){height:8px;animation:barBounce 0.5s 0.1s ease-in-out infinite alternate;}
+  .music-bar:nth-child(3){height:6px;animation:barBounce 0.5s 0.2s ease-in-out infinite alternate;}
+  .music-bar:nth-child(4){height:10px;animation:barBounce 0.5s 0.05s ease-in-out infinite alternate;}
+  .music-bar:nth-child(5){height:5px;animation:barBounce 0.5s 0.15s ease-in-out infinite alternate;}
+  @keyframes barBounce { from{transform:scaleY(0.3);}to{transform:scaleY(1);} }
+  .music-player.paused .music-bar { animation-play-state:paused; }
+
+  /* ===== ATMOSPHERIC BG ===== */
+
+  /* Fog layers */
+  .fog-layer {
+    position: fixed;
+    bottom: 0; left: -20%;
+    width: 140%; height: 45%;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    animation: fogDrift 18s ease-in-out infinite;
+  }
+  .fog-layer:nth-child(1) {
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(41,182,246,0.07) 0%, transparent 70%);
+    animation-delay: 0s; animation-duration: 18s;
+  }
+  .fog-layer:nth-child(2) {
+    background: radial-gradient(ellipse 60% 50% at 30% 100%, rgba(2,136,209,0.05) 0%, transparent 65%);
+    animation-delay: 6s; animation-duration: 22s;
+  }
+  .fog-layer:nth-child(3) {
+    background: radial-gradient(ellipse 70% 40% at 70% 100%, rgba(79,195,247,0.04) 0%, transparent 60%);
+    animation-delay: 12s; animation-duration: 26s;
+  }
+  @keyframes fogDrift {
+    0%,100% { opacity:0; transform: translateX(0) scaleY(1); }
+    30%      { opacity:1; }
+    50%      { opacity:0.7; transform: translateX(3%) scaleY(1.1); }
+    70%      { opacity:1; }
+  }
+
+  /* Falling petals */
+  .petal {
+    position: fixed;
+    top: -30px;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    animation: petalFall linear infinite;
+  }
+  .petal svg { display: block; }
+
+  @keyframes petalFall {
+    0%   { opacity:0;   transform: translateY(0)    rotate(0deg)   translateX(0); }
+    5%   { opacity:0.6; }
+    90%  { opacity:0.4; }
+    100% { opacity:0;   transform: translateY(110vh) rotate(720deg) translateX(60px); }
+  }
+
+  /* Yamato silhouette — fixed decorative, bottom center */
+  .yamato-silhouette {
+    position: fixed;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.04;
+    filter: drop-shadow(0 0 30px rgba(79,195,247,0.3));
+    animation: yamatoBreath 6s ease-in-out infinite;
+  }
+  @keyframes yamatoBreath {
+    0%,100% { opacity:0.04; filter: drop-shadow(0 0 20px rgba(79,195,247,0.2)); }
+    50%     { opacity:0.07; filter: drop-shadow(0 0 50px rgba(79,195,247,0.5)); }
+  }
+
+  /* Vertical scan line — Judgment Cut effect */
+  .scan-line {
+    position: fixed;
+    top: 0; width: 1px; height: 100vh;
+    background: linear-gradient(180deg, transparent, rgba(79,195,247,0.15), rgba(79,195,247,0.3), rgba(79,195,247,0.15), transparent);
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    animation: scanSlash 12s ease-in-out infinite;
+  }
+  .scan-line:nth-child(1) { animation-delay: 0s;  left: 20%; }
+  .scan-line:nth-child(2) { animation-delay: 4s;  left: 75%; }
+  .scan-line:nth-child(3) { animation-delay: 8s;  left: 48%; }
+  @keyframes scanSlash {
+    0%,100% { opacity:0; transform: scaleY(0) translateY(-50%); }
+    10%     { opacity:1; transform: scaleY(1) translateY(0); }
+    25%     { opacity:0; transform: scaleY(1) translateY(0); }
+  }
+
+
+  /* ===== INTRO SCREEN ===== */
+  #intro-screen {
+    position: fixed; inset: 0; z-index: 99998;
+    background: #020408;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    cursor: none;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+  }
+  #intro-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .intro-ring {
+    position: absolute;
+    top: 50%; left: 50%;
+    border-radius: 50%;
+    border: 1px solid rgba(79,195,247,0.18);
+  }
+  .intro-ring:nth-child(1) { width:360px; height:360px; margin-left:-180px; margin-top:-180px; animation:introRingSpin 10s linear infinite; }
+  .intro-ring:nth-child(2) { width:280px; height:280px; margin-left:-140px; margin-top:-140px; border-color:rgba(79,195,247,0.1); animation:introRingSpin 15s linear infinite reverse; }
+  .intro-ring:nth-child(3) { width:200px; height:200px; margin-left:-100px; margin-top:-100px; border-color:rgba(79,195,247,0.08); animation:introRingSpin 8s linear infinite; }
+  @keyframes introRingSpin { from{transform:rotate(0deg);}to{transform:rotate(360deg);} }
+  .intro-slash {
+    position: absolute;
+    top: 50%; left: 50%;
+    width:1px; height:220px;
+    margin-left: -0.5px; margin-top: -110px;
+    background: linear-gradient(180deg,transparent,rgba(79,195,247,0.4),transparent);
+    animation: introSlashPulse 3s ease-in-out infinite;
+    transform-origin: center center;
+  }
+  .intro-slash:nth-child(4) { transform:rotate(45deg); }
+  .intro-slash:nth-child(5) { transform:rotate(-45deg); animation-delay:1.5s; }
+  @keyframes introSlashPulse { 0%,100%{opacity:0.15;}50%{opacity:0.7;} }
+  .intro-text {
+    position: relative; z-index: 2;
+    text-align: center;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .intro-title {
+    font-family:'Cinzel Decorative',serif;
+    font-size:clamp(1.8rem,5vw,3rem); font-weight:900;
+    color:var(--white); letter-spacing:0.25em;
+    text-shadow:0 0 30px rgba(79,195,247,0.8),0 0 80px rgba(41,182,246,0.3);
+    margin-bottom:10px; text-align:center;
+    animation:introPulse 2.5s ease-in-out infinite;
+  }
+  .intro-quote {
+    font-family:'Raleway',sans-serif; font-size:0.65rem;
+    letter-spacing:0.4em; color:rgba(79,195,247,0.5);
+    text-transform:uppercase; margin-bottom:36px; text-align:center;
+  }
+  @keyframes introPulse {
+    0%,100%{text-shadow:0 0 20px rgba(79,195,247,0.6),0 0 60px rgba(41,182,246,0.2);}
+    50%{text-shadow:0 0 50px rgba(79,195,247,1),0 0 120px rgba(41,182,246,0.5);}
+  }
+  .intro-btn {
+    font-family:'Cinzel',serif; font-size:0.68rem;
+    letter-spacing:0.5em; color:var(--blue);
+    text-transform:uppercase;
+    border:1px solid rgba(79,195,247,0.4);
+    padding:13px 36px;
+    background:rgba(79,195,247,0.04);
+    backdrop-filter:blur(8px); cursor:none;
+    clip-path:polygon(14px 0%,calc(100% - 14px) 0%,100% 50%,calc(100% - 14px) 100%,14px 100%,0% 50%);
+    transition:all 0.3s ease;
+    animation:btnGlow 2.5s ease-in-out infinite;
+    display:block; margin:0 auto;
+  }
+  .intro-btn:hover {
+    background:rgba(79,195,247,0.1); border-color:var(--blue);
+    color:white; box-shadow:0 0 30px rgba(79,195,247,0.5);
+  }
+  @keyframes btnGlow {
+    0%,100%{box-shadow:0 0 8px rgba(79,195,247,0.15);}
+    50%{box-shadow:0 0 25px rgba(79,195,247,0.45);}
+  }
+  .intro-sub {
+    font-family:'Raleway',sans-serif; font-size:0.5rem;
+    letter-spacing:0.35em; color:rgba(79,195,247,0.3);
+    text-transform:uppercase; margin-top:14px; text-align:center;
+  }
+
+  .spark {
+    position:fixed; pointer-events:none; z-index:9999;
+    border-radius:50%; animation:sparkFade 0.6s ease forwards;
+  }
+  @keyframes sparkFade {
+    0%  { opacity:1; transform:scale(1) translate(-50%,-50%); }
+    100%{ opacity:0; transform:scale(0) translate(-50%,-50%); }
+  }
+
+  @keyframes fadeInDown { from{opacity:0;transform:translateY(-30px);}to{opacity:1;transform:translateY(0);} }
+  @keyframes fadeInUp   { from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);} }
+  @keyframes fadeIn     { from{opacity:0;}to{opacity:1;} }
+
+  @media(max-width:480px){
+    .rune-ring{width:340px;height:340px;}
+    .rune-ring-inner{width:240px;height:240px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- Intro Screen -->
+<div id="intro-screen">
+  <div class="intro-ring"></div>
+  <div class="intro-ring"></div>
+  <div class="intro-ring"></div>
+  <div class="intro-slash"></div>
+  <div class="intro-slash"></div>
+  <div class="intro-text">
+    <div class="intro-title">EXET</div>
+    <div class="intro-quote">— Son of Sparda —</div>
+    <button class="intro-btn" onclick="enterSite()">Enter</button>
+    <div class="intro-sub">Click to enter · Music will play</div>
+  </div>
+</div>
+
+<!-- Yamato Cursor -->
+<div id="yamato-cursor">
+  <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+    <!-- Blade body -->
+    <polygon points="18,1 20.5,29 18,34 15.5,29" fill="#d8f0ff" opacity="0.96"/>
+    <!-- Blade bright edge -->
+    <polygon points="18,1 20.5,29 18,27" fill="white" opacity="0.45"/>
+    <!-- Blade glow line -->
+    <line x1="18" y1="2" x2="18" y2="28" stroke="rgba(79,195,247,0.7)" stroke-width="0.6"/>
+    <!-- Tsuba (guard) -->
+    <ellipse cx="18" cy="30" rx="5.5" ry="2" fill="#1a4060" stroke="#4fc3f7" stroke-width="0.6" opacity="0.9"/>
+    <line x1="12.5" y1="30" x2="23.5" y2="30" stroke="#4fc3f7" stroke-width="0.5" opacity="0.6"/>
+    <!-- Handle -->
+    <rect x="16.5" y="30.5" width="3" height="5" rx="1" fill="#0d2030"/>
+    <rect x="16.5" y="31.5" width="3" height="0.8" rx="0.4" fill="#4fc3f7" opacity="0.55"/>
+    <rect x="16.5" y="33.2" width="3" height="0.8" rx="0.4" fill="#4fc3f7" opacity="0.55"/>
+  </svg>
+</div>
+
+<!-- Background -->
+<canvas id="bg-canvas"></canvas>
+<div class="bg-overlay"></div>
+
+<!-- Fog layers -->
+<div class="fog-layer"></div>
+<div class="fog-layer"></div>
+<div class="fog-layer"></div>
+
+<!-- Scan lines (Judgment Cut) -->
+<div class="scan-line"></div>
+<div class="scan-line"></div>
+<div class="scan-line"></div>
+
+<!-- Yamato silhouette -->
+<div class="yamato-silhouette">
+  <svg width="320" height="520" viewBox="0 0 320 520" xmlns="http://www.w3.org/2000/svg" fill="#4fc3f7">
+    <!-- Blade -->
+    <polygon points="155,0 165,420 160,500 155,420"/>
+    <!-- Blade highlight -->
+    <polygon points="160,0 165,420 162,400" opacity="0.5"/>
+    <!-- Tsuba -->
+    <ellipse cx="160" cy="425" rx="45" ry="14"/>
+    <!-- Handle -->
+    <rect x="150" y="437" width="20" height="70" rx="6"/>
+    <!-- Handle wrapping -->
+    <rect x="150" y="448" width="20" height="5" rx="2" opacity="0.6"/>
+    <rect x="150" y="462" width="20" height="5" rx="2" opacity="0.6"/>
+    <rect x="150" y="476" width="20" height="5" rx="2" opacity="0.6"/>
+    <!-- Pommel -->
+    <ellipse cx="160" cy="508" rx="12" ry="7"/>
+  </svg>
+</div>
+
+<!-- Falling petals (generated by JS) -->
+<div id="petals-container"></div>
+
+<!-- Single rune ring — original style with one text arc -->
+<svg class="rune-ring" viewBox="0 0 700 700" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="ringPath" d="M 350,10 A 340,340 0 1,1 349.99,10"/>
+  </defs>
+  <circle cx="350" cy="350" r="340" fill="none" stroke="#4fc3f7" stroke-width="1"   stroke-dasharray="8 14"/>
+  <circle cx="350" cy="350" r="300" fill="none" stroke="#4fc3f7" stroke-width="0.5" stroke-dasharray="4 20"/>
+  <text font-size="18" fill="#4fc3f7" font-family="serif" text-anchor="middle">
+    <textPath href="#ringPath">✦ POWER ✦ VERGIL ✦ DMC ✦ STRENGTH ✦ YAMATO ✦ SPARDA ✦ MIGHT ✦ HONOR ✦</textPath>
+  </text>
+</svg>
+
+<!-- Inner decorative ring -->
+<svg class="rune-ring-inner" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="250" cy="250" r="240" fill="none" stroke="#29b6f6" stroke-width="1" stroke-dasharray="3 12"/>
+  <polygon points="250,30 460,370 40,370"  fill="none" stroke="#4fc3f7" stroke-width="0.8" opacity="0.6"/>
+  <polygon points="250,470 40,130 460,130" fill="none" stroke="#4fc3f7" stroke-width="0.8" opacity="0.6"/>
+</svg>
+
+<!-- Slash lines -->
+<div class="slash-bg">
+  <div class="slash-line"></div>
+  <div class="slash-line"></div>
+  <div class="slash-line"></div>
+  <div class="slash-line"></div>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+
+  <div class="header">
+    <div class="subtitle-top">— Son of Sparda —</div>
+    <div class="nickname">EXET</div>
+    <div class="subtitle-bottom">I need more power</div>
+  </div>
+
+  <div class="divider">
+    <div class="divider-line"></div>
+    <div class="divider-diamond"></div>
+    <div class="divider-diamond" style="width:4px;height:4px;opacity:0.5;"></div>
+    <div class="divider-diamond"></div>
+    <div class="divider-line"></div>
+  </div>
+
+  <div class="visits-card">
+    <!-- Vergil Eye -->
+    <div class="vergil-eye">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="irisGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="rgba(79,195,247,0.35)"/>
+            <stop offset="100%" stop-color="rgba(2,136,209,0.05)"/>
+          </radialGradient>
+          <filter id="pGlow">
+            <feGaussianBlur stdDeviation="0.3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <!-- Eyelids -->
+        <path d="M1.5,12 Q12,3.5 22.5,12 Q12,20.5 1.5,12 Z" class="eye-lid"/>
+        <!-- Iris -->
+        <circle cx="12" cy="12" r="5.2" class="eye-iris"/>
+        <!-- Rune lines on iris -->
+        <line x1="12" y1="7.2"  x2="12" y2="16.8" class="eye-rune"/>
+        <line x1="7.2" y1="12"  x2="16.8" y2="12"  class="eye-rune"/>
+        <line x1="8.5" y1="8.5" x2="15.5" y2="15.5" stroke="rgba(79,195,247,0.2)" stroke-width="0.35" fill="none"/>
+        <line x1="15.5" y1="8.5" x2="8.5" y2="15.5" stroke="rgba(79,195,247,0.2)" stroke-width="0.35" fill="none"/>
+        <!-- Pupil slit -->
+        <ellipse cx="12" cy="12" rx="1.4" ry="3.8" class="eye-pupil" filter="url(#pGlow)"/>
+        <!-- Highlight -->
+        <ellipse cx="10.8" cy="10.3" rx="0.55" ry="0.9" class="eye-shine"/>
+      </svg>
+    </div>
+    <span>Visitors &nbsp;·&nbsp; <span class="visits-count" id="visit-count">0</span></span>
+  </div>
+
+  <!-- CONTACTS -->
+  <div class="contacts">
+
+    <a class="contact-item" href="https://discord.com/users/exxxet" target="_blank">
+      <div class="contact-icon">
+        <svg viewBox="0 0 24 24"><path d="M20.317 4.492c-1.53-.69-3.17-1.2-4.885-1.49a.075.075 0 0 0-.079.036c-.21.369-.444.85-.608 1.23a18.566 18.566 0 0 0-5.487 0 12.36 12.36 0 0 0-.617-1.23A.077.077 0 0 0 8.562 3c-1.714.29-3.354.8-4.885 1.491a.07.07 0 0 0-.032.027C.533 9.093-.32 13.555.099 17.961a.08.08 0 0 0 .031.055 20.03 20.03 0 0 0 5.993 2.98.078.078 0 0 0 .084-.026 13.83 13.83 0 0 0 1.226-1.963.074.074 0 0 0-.041-.104 13.175 13.175 0 0 1-1.872-.878.075.075 0 0 1-.008-.125c.126-.093.252-.19.372-.287a.075.075 0 0 1 .078-.01c3.927 1.764 8.18 1.764 12.061 0a.075.075 0 0 1 .079.009c.12.098.245.195.372.288a.075.075 0 0 1-.006.125c-.598.344-1.22.635-1.873.877a.075.075 0 0 0-.041.105c.36.687.772 1.341 1.225 1.962a.077.077 0 0 0 .084.028 19.963 19.963 0 0 0 6.002-2.981.076.076 0 0 0 .032-.054c.5-5.094-.838-9.52-3.549-13.442a.06.06 0 0 0-.031-.028zM8.02 15.278c-1.182 0-2.157-1.069-2.157-2.38 0-1.312.956-2.38 2.157-2.38 1.21 0 2.176 1.077 2.157 2.38 0 1.312-.956 2.38-2.157 2.38zm7.975 0c-1.183 0-2.157-1.069-2.157-2.38 0-1.312.955-2.38 2.157-2.38 1.21 0 2.176 1.077 2.157 2.38 0 1.312-.946 2.38-2.157 2.38z"/></svg>
+      </div>
+      <span class="tooltip">Discord</span>
+    </a>
+
+    <a class="contact-item" href="https://www.roblox.com/users/1173293264/profile" target="_blank">
+      <div class="contact-icon">
+        <svg viewBox="0 0 24 24"><path d="M5.24 0L0 18.72 18.76 24 24 5.28 5.24 0zm9.68 13.6l-4.52-1.32 1.32-4.52 4.52 1.32-1.32 4.52z"/></svg>
+      </div>
+      <span class="tooltip">Roblox</span>
+    </a>
+
+    <a class="contact-item" href="https://steamcommunity.com/profiles/76561199494128497/" target="_blank">
+      <div class="contact-icon">
+        <svg viewBox="0 0 24 24"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.718L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.503 1.009 2.459-.397.957-1.501 1.41-2.455 1.008H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg>
+      </div>
+      <span class="tooltip">Steam</span>
+    </a>
+
+    <a class="contact-item" href="https://www.tiktok.com/@ghost._.ex" target="_blank">
+      <div class="contact-icon">
+        <svg viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.26 8.26 0 0 0 4.84 1.55V6.79a4.85 4.85 0 0 1-1.07-.1z"/></svg>
+      </div>
+      <span class="tooltip">TikTok</span>
+    </a>
+
+    <a class="contact-item" href="https://guns.lol/EXXXET" target="_blank">
+      <div class="contact-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M2 10h2V8h1V6h10v2h1.5l1 1H20v1h1v3h-1v1h-2v-1h-1v1H5l-1-2H2v-2zm3 1v1h8v-2H5v1zm10-1v2h1v-2h-1z"/>
+          <rect x="5" y="14" width="2" height="3" rx="0.5"/>
+        </svg>
+      </div>
+      <span class="tooltip">Guns.lol</span>
+    </a>
+
+  </div>
+
+  <div class="footer">© EXET · Motivated by Power</div>
+</div>
+
+<!-- Music Player -->
+<div class="music-player paused" id="musicPlayer">
+  <div class="music-info">
+    <div class="music-title-wrap">
+      <span class="music-title">Devils Never Cry</span>
+    </div>
+    <div class="music-bars">
+      <div class="music-bar"></div>
+      <div class="music-bar"></div>
+      <div class="music-bar"></div>
+      <div class="music-bar"></div>
+      <div class="music-bar"></div>
+    </div>
+  </div>
+  <button class="music-btn" id="musicBtn" onclick="toggleMusic()">
+    <svg id="musicIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+</div>
+
+<!--
+  MUSIC: Add your audio source below.
+  Download "Devils Never Cry Power Glove Lullaby Mix" and host it,
+  then replace YOUR_AUDIO_URL with the direct .mp3 link.
+  Example: <source src="https://yourserver.com/devils-never-cry.mp3" type="audio/mpeg">
+-->
+<audio id="bgMusic" loop preload="auto">
+  <source src="devils-never-cry.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// ===== YAMATO CURSOR =====
+const cursor = document.getElementById('yamato-cursor');
+
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+});
+
+document.querySelectorAll('a, button').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.classList.add('hovering');
+    setTimeout(() => cursor.classList.remove('hovering'), 450);
+  });
+});
+
+// ===== PARTICLES =====
+const canvas = document.getElementById('bg-canvas');
+const ctx    = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x=Math.random()*W; this.y=Math.random()*H;
+    this.size=Math.random()*1.5+0.3;
+    this.speedX=(Math.random()-0.5)*0.3;
+    this.speedY=-Math.random()*0.5-0.1;
+    this.opacity=Math.random()*0.6+0.1;
+    this.life=1; this.decay=Math.random()*0.003+0.001;
+  }
+  update() {
+    this.x+=this.speedX; this.y+=this.speedY; this.life-=this.decay;
+    if(this.life<=0||this.y<-10) this.reset();
+  }
+  draw() {
+    ctx.beginPath(); ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+    ctx.fillStyle=`rgba(79,195,247,${this.opacity*this.life})`; ctx.fill();
+  }
+}
+for(let i=0;i<120;i++) particles.push(new Particle());
+
+let energyLines=[];
+function createEnergyLine() {
+  if(Math.random()>0.97) energyLines.push({
+    x:Math.random()*W,y:H+10,targetX:Math.random()*W,
+    progress:0,speed:0.008+Math.random()*0.01,opacity:0.15+Math.random()*0.2
+  });
+}
+
+function animate() {
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{p.update();p.draw();});
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<80){
+        ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(79,195,247,${0.04*(1-d/80)})`;
+        ctx.lineWidth=0.5; ctx.stroke();
+      }
+    }
+  }
+  createEnergyLine();
+  energyLines=energyLines.filter(l=>{
+    l.progress+=l.speed; if(l.progress>=1) return false;
+    const cx=l.x+(l.targetX-l.x)*l.progress, cy=H-H*l.progress;
+    ctx.beginPath(); ctx.arc(cx,cy,1,0,Math.PI*2);
+    ctx.fillStyle=`rgba(79,195,247,${l.opacity*(1-l.progress)})`; ctx.fill();
+    return true;
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ===== SPARKS =====
+document.addEventListener('mousemove',e=>{
+  if(Math.random()>0.72){
+    const s=document.createElement('div'); s.className='spark';
+    const sz=Math.random()*4+2;
+    s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;width:${sz}px;height:${sz}px;background:rgba(79,195,247,${Math.random()*0.7+0.3});box-shadow:0 0 ${sz*2}px rgba(79,195,247,0.6);`;
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),600);
+  }
+});
+
+// ===== VISIT COUNTER (GoatCounter) =====
+const GOAT_SITE = 'exet';
+
+async function loadVisitCount() {
+  try {
+    const res = await fetch(`https://${GOAT_SITE}.goatcounter.com/counter//_.json`);
+    const data = await res.json();
+    const count = data.count_unique ?? data.count ?? 0;
+    const el = document.getElementById('visit-count');
+    let cur = 0;
+    const step = Math.ceil(count / 40) || 1;
+    const t = setInterval(() => {
+      cur = Math.min(cur + step, count);
+      el.textContent = cur.toLocaleString();
+      if (cur >= count) clearInterval(t);
+    }, 30);
+  } catch(e) {
+    let count = parseInt(localStorage.getItem('exet_visits') || '0') + 1;
+    localStorage.setItem('exet_visits', count);
+    document.getElementById('visit-count').textContent = count.toLocaleString();
+  }
+}
+
+loadVisitCount();
+setInterval(loadVisitCount, 60000);
+
+// ===== FALLING PETALS =====
+(function(){
+  const container = document.getElementById('petals-container');
+  const petalShapes = [
+    // Simple teardrop petal
+    `<svg width="10" height="14" viewBox="0 0 10 14" xmlns="http://www.w3.org/2000/svg"><path d="M5,0 C8,3 10,7 7,11 Q5,14 3,11 C0,7 2,3 5,0Z" fill="rgba(79,195,247,0.55)"/></svg>`,
+    // Small oval petal
+    `<svg width="8" height="12" viewBox="0 0 8 12" xmlns="http://www.w3.org/2000/svg"><ellipse cx="4" cy="6" rx="3.5" ry="5.5" fill="rgba(79,195,247,0.4)" transform="rotate(-15,4,6)"/></svg>`,
+    // Slim petal
+    `<svg width="7" height="13" viewBox="0 0 7 13" xmlns="http://www.w3.org/2000/svg"><path d="M3.5,0 C6,3 6,8 3.5,13 C1,8 1,3 3.5,0Z" fill="rgba(41,182,246,0.45)"/></svg>`,
+  ];
+
+  function spawnPetal() {
+    const el = document.createElement('div');
+    el.className = 'petal';
+    el.innerHTML = petalShapes[Math.floor(Math.random() * petalShapes.length)];
+
+    const startX = Math.random() * 110 - 5; // vw
+    const duration = 8 + Math.random() * 14;
+    const delay = Math.random() * 20;
+    const drift = (Math.random() - 0.5) * 120;
+
+    el.style.cssText = `
+      left: ${startX}vw;
+      animation-duration: ${duration}s;
+      animation-delay: ${delay}s;
+      --drift: ${drift}px;
+    `;
+
+    // Override the translateX in keyframes with CSS var via inline style hack
+    el.style.setProperty('--drift', drift + 'px');
+
+    container.appendChild(el);
+    setTimeout(() => el.remove(), (duration + delay) * 1000 + 500);
+  }
+
+  // Spawn initial batch
+  for (let i = 0; i < 18; i++) spawnPetal();
+  // Keep spawning
+  setInterval(() => spawnPetal(), 1800);
+})();
+
+const audio = document.getElementById('bgMusic');
+const player = document.getElementById('musicPlayer');
+const icon = document.getElementById('musicIcon');
+let playing = false;
+
+// ===== ENTER SITE + START MUSIC =====
+function enterSite() {
+  // Hide intro screen
+  document.getElementById('intro-screen').classList.add('hidden');
+
+  // Play music — guaranteed to work because user just clicked
+  audio.volume = 0.35;
+  audio.play().then(() => {
+    playing = true;
+    player.classList.remove('paused');
+    icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+  }).catch(err => {
+    console.log('Audio error:', err);
+  });
+}
+
+// ===== MUSIC TOGGLE BUTTON =====
+function toggleMusic() {
+  if (playing) {
+    audio.pause();
+    playing = false;
+    player.classList.add('paused');
+    icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+  } else {
+    audio.volume = 0.35;
+    audio.play().then(() => {
+      playing = true;
+      player.classList.remove('paused');
+      icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+    }).catch(() => {});
+  }
+}
+</script>
+
+</body>
+</html>
